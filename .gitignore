@@ -1,2 +1,6 @@
 # Secrets
 secrets/
+
+# Project Python enviornment
+/.venv/
+
