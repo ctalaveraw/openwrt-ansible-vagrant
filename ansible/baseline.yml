@@ -1,22 +1,20 @@
 ---
-- name: Prepare the lab host for Vagrant and libvirt
+- name: Prepare the Ubuntu lab host for Vagrant and libvirt
   hosts: lab_hosts
   gather_facts: true
 
   pre_tasks:
-    - name: Check that this host matches the package baseline
+    - name: Check the supported host and operator
       ansible.builtin.assert:
         that:
-          - ansible_facts["distribution"] == "Debian"
-          - ansible_facts["distribution_major_version"] == "13"
-          - ansible_facts["architecture"] == "x86_64"
-          - ansible_facts["user_uid"] | int != 0
-        fail_msg: >-
-          This baseline assumes Debian 13 on x86-64.
-          Run it as the account that will use Vagrant.
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_release'] == 'noble'
+          - ansible_facts['architecture'] == 'x86_64'
+          - ansible_facts['user_uid'] | int != 0
+        fail_msg: Run this baseline on Ubuntu 24.04 amd64 as the Vagrant operator.
 
   tasks:
-    - name: Install QEMU, libvirt, Vagrant, and the libvirt provider
+    - name: Install the Ubuntu virtualization packages
       become: true
       ansible.builtin.apt:
         name:
@@ -24,15 +22,67 @@
           - qemu-utils
           - libvirt-daemon-system
           - libvirt-clients
-          - vagrant
-          - vagrant-libvirt
         state: present
         update_cache: true
         cache_valid_time: 3600
 
-    - name: Give the lab operator access to system libvirt
+    - name: Enable access to the system libvirt daemon
+      become: true
+      ansible.builtin.systemd_service:
+        name: libvirtd.socket
+        enabled: true
+        state: started
+
+    - name: Give the operator access to system libvirt
       become: true
       ansible.builtin.user:
         name: "{{ ansible_facts['user_id'] }}"
         groups: libvirt
         append: true
+
+    - name: Read the installed Vagrant package status
+      ansible.builtin.command:
+        argv: [dpkg-query, --status, vagrant]
+      register: vagrant_package
+      changed_when: false
+      failed_when: vagrant_package.rc not in [0, 1]
+
+    - name: Install Vagrant when the package is absent
+      when: "'Status: install ok installed' not in vagrant_package.stdout_lines"
+      become: true
+      block:
+        - name: Download the verified HashiCorp package
+          ansible.builtin.get_url:
+            url: https://releases.hashicorp.com/vagrant/2.4.9/vagrant_2.4.9-1_amd64.deb
+            dest: /var/cache/apt/archives/vagrant_2.4.9-1_amd64.deb
+            checksum: sha256:42d830d05e6e9e647f8a5c854d9f5295e319dac74edd37d54b97b4f29cbbd70d
+            mode: "0644"
+
+        - name: Install the downloaded Vagrant package
+          ansible.builtin.apt:
+            deb: /var/cache/apt/archives/vagrant_2.4.9-1_amd64.deb
+
+    - name: List plugins available to the Vagrant operator
+      ansible.builtin.command: vagrant plugin list
+      register: vagrant_plugins
+      changed_when: false
+
+    - name: Install the libvirt plugin when missing
+      when: vagrant_plugins.stdout is not search('(?m)^vagrant-libvirt ')
+      block:
+        - name: Install native plugin build dependencies
+          become: true
+          ansible.builtin.apt:
+            name:
+              - build-essential
+              - pkg-config
+              - libvirt-dev
+              - libxml2-dev
+              - libxslt1-dev
+              - zlib1g-dev
+            state: present
+
+        - name: Install the plugin for the operator
+          ansible.builtin.command:
+            argv: [vagrant, plugin, install, vagrant-libvirt, --plugin-version, "0.12.2"]
+          changed_when: true
