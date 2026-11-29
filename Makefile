@@ -11,3 +11,14 @@ host-check:
 	vagrant plugin list | grep -E '^vagrant-libvirt[[:space:]]'
 	virsh -c qemu:///system list --all
 	virsh -c qemu:///system domcapabilities --virttype kvm >/dev/null
+
+.PHONY: baseline host-check
+
+baseline: bootstrap
+	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/baseline.yml --ask-become-pass
+
+host-check:
+	vagrant --version
+	vagrant plugin list | grep -E '^vagrant-libvirt[[:space:]]'
+	virsh -c qemu:///system list --all
+	virsh -c qemu:///system domcapabilities --virttype kvm >/dev/null
