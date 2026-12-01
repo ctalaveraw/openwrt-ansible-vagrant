@@ -1,0 +1,47 @@
+---
+- name: Prepare the controller's OpenWrt SSH identity
+  hosts: localhost
+  gather_facts: true
+
+  vars:
+    lab_ssh_dir: "{{ ansible_facts['user_dir'] }}/.ssh/openwrt-lab"
+    lab_ssh_key: "{{ lab_ssh_dir }}/id_ed25519"
+
+  tasks:
+    - name: Create the lab SSH directory
+      ansible.builtin.file:
+        path: "{{ lab_ssh_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Generate the deployment key on first use
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -q
+          - -t
+          - ed25519
+          - -N
+          - ""
+          - -C
+          - openwrt-lab
+          - -f
+          - "{{ lab_ssh_key }}"
+        creates: "{{ lab_ssh_key }}"
+
+    - name: Restrict the private key to the operator
+      ansible.builtin.file:
+        path: "{{ lab_ssh_key }}"
+        mode: "0600"
+
+    - name: Derive the public key from the private key
+      ansible.builtin.command:
+        argv: [ssh-keygen, -y, -P, "", -f, "{{ lab_ssh_key }}"]
+      register: lab_public_key
+      changed_when: false
+
+    - name: Keep the matching public key available for provisioning
+      ansible.builtin.copy:
+        content: "{{ lab_public_key.stdout }}\n"
+        dest: "{{ lab_ssh_key }}.pub"
+        mode: "0644"
