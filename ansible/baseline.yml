@@ -22,6 +22,11 @@
           - qemu-utils
           - libvirt-daemon-system
           - libvirt-clients
+          - qemu-system-x86
+          - qemu-utils
+          - libvirt-daemon-system
+          - libvirt-clients
+          - guestfish
         state: present
         update_cache: true
         cache_valid_time: 3600

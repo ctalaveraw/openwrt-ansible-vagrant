@@ -21,3 +21,13 @@ host-check:
 
 ssh-identity: bootstrap
 	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/ssh-identity.yml
+
+.PHONY: fetch-image
+
+fetch-image: bootstrap
+	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/fetch-image.yml
+
+.PHONY: prepare-image
+
+prepare-image: ssh-identity
+	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/fetch-image.yml -e prepare_guest_image=true
