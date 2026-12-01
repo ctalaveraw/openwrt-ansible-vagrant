@@ -22,10 +22,6 @@
           - qemu-utils
           - libvirt-daemon-system
           - libvirt-clients
-          - qemu-system-x86
-          - qemu-utils
-          - libvirt-daemon-system
-          - libvirt-clients
           - guestfish
         state: present
         update_cache: true

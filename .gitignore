@@ -1,6 +1,11 @@
 # Secrets
 secrets/
 
-# Project Python enviornment
+# Project Python environment
 /.venv/
 
+# Generated tool state
+.vagrant/
+.terraform/
+*.tfstate
+*.tfstate.*
