@@ -31,3 +31,13 @@ fetch-image: bootstrap
 
 prepare-image: ssh-identity
 	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/fetch-image.yml -e prepare_guest_image=true
+
+.PHONY: fetch-noble
+
+fetch-noble: bootstrap
+	.venv/bin/ansible-playbook -i ansible/inventory.yml ansible/fetch-noble.yml
+
+.PHONY: nested-baseline
+
+nested-baseline: bootstrap
+	.venv/bin/ansible-playbook -i ansible/nested-inventory.yml ansible/nested-baseline.yml

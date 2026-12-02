@@ -1,0 +1,53 @@
+---
+- name: Prepare the disposable Ubuntu hypervisor
+  hosts: nested_hypervisors
+  gather_facts: true
+
+  pre_tasks:
+    - name: Verify the guest hostname and Ubuntu release
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['hostname'] == inventory_hostname
+          - ansible_facts['distribution'] == 'Ubuntu'
+          - ansible_facts['distribution_release'] == 'noble'
+
+  tasks:
+    - name: Install KVM and system libvirt
+      become: true
+      ansible.builtin.apt:
+        name:
+          - qemu-system-x86
+          - qemu-utils
+          - libvirt-daemon-system
+          - libvirt-clients
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Enable the system libvirt socket
+      become: true
+      ansible.builtin.systemd_service:
+        name: libvirtd.socket
+        enabled: true
+        state: started
+
+    - name: Give the SSH operator access to system libvirt
+      become: true
+      ansible.builtin.user:
+        name: "{{ ansible_user }}"
+        groups: libvirt
+        append: true
+
+    - name: Reconnect so the operator picks up its groups
+      ansible.builtin.meta: reset_connection
+
+    - name: Verify the operator can query nested KVM capabilities
+      ansible.builtin.command:
+        argv:
+          - virsh
+          - -c
+          - qemu:///system
+          - domcapabilities
+          - --virttype
+          - kvm
+      changed_when: false
