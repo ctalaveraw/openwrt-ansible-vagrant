@@ -5,6 +5,8 @@ Boot an OpenWrt x86-64 router on an isolated network and manage it from a local 
 ## Prepare the controller and image
 
 Run from the checkout as the account that will operate the lab. The bootstrap needs Make and Python 3.12–3.14 with venv and pip support. On a stock Noble host, install missing prerequisites with `sudo apt install make python3-venv openssh-client`.
+Ansible uses ansible/inventories/controller.yml to run tasks locally on the laptop. make nested-baseline uses ansible/inventories/nested.yml to connect to the disposable Ubuntu hypervisor over SSH. Set LAB_HOST_IP to the hypervisor’s current DHCP address before running that target.
+
 
 ```sh
 make check
