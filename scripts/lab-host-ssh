@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+leases=$(LC_ALL=C virsh -c qemu:///system domifaddr openwrt-lab-host --source lease)
+lab_ip=$(printf '%s\n' "$leases" | awk '$3 == "ipv4" { split($4, a, "/"); print a[1]; exit }')
+if [ -z "$lab_ip" ]; then
+    echo 'No IPv4 lease for openwrt-lab-host on the outer hypervisor.' >&2
+    exit 1
+fi
+
+exec ssh -i "$HOME/.ssh/openwrt-lab/id_ed25519" \
+    -o "HostName=$lab_ip" -o HostKeyAlias=openwrt-lab-host \
+    -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+    -o "UserKnownHostsFile=$HOME/.ssh/openwrt-lab/known_hosts" "$@"
