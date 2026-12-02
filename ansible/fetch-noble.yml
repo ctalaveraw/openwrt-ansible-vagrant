@@ -1,0 +1,25 @@
+---
+- name: Fetch the Ubuntu Noble hypervisor image
+  hosts: localhost
+  gather_facts: true
+
+  vars:
+    image_build: "20261017"
+    image_dir: "{{ ansible_facts['user_dir'] }}/.cache/openwrt-lab/images"
+    image_name: "ubuntu-noble-amd64-{{ image_build }}.qcow2"
+    image_url: "https://cloud-images.ubuntu.com/releases/noble/release-{{ image_build }}/ubuntu-24.04-server-cloudimg-amd64.img"
+    image_sha256: "04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94"
+
+  tasks:
+    - name: Create the local image cache
+      ansible.builtin.file:
+        path: "{{ image_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Download and verify the Noble cloud image
+      ansible.builtin.get_url:
+        url: "{{ image_url }}"
+        dest: "{{ image_dir }}/{{ image_name }}"
+        checksum: "sha256:{{ image_sha256 }}"
+        mode: "0644"
