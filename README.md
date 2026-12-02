@@ -26,3 +26,4 @@ The first boot uses `virsh` directly. It needs the prepared template, a separate
 
 - [Boot, verify, extend and tear down the lab](docs/first-boot.md)
 - [Ownership and topology for multi-router labs](docs/lab-design.md)
+- [Build, verify and tear down the nested OpenWrt lab](docs/nested-lab-lifecycle.md)
